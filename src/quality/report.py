@@ -1,13 +1,16 @@
 """Run summary.
 
 The counters an operator pastes into a ticket, the store counters and the three
-busiest roles.  The text form is the same document with sorted keys.
+busiest roles (most populated first; the role name breaks a tie).  The text
+form is the same document with sorted keys, so two runs over one batch render
+byte-identical text.
 """
 
 from __future__ import annotations
 
 import json
-import time
+
+from . import __version__
 
 
 def build(state):
@@ -18,7 +21,7 @@ def build(state):
     counts = {}
     for row in index["players"]:
         counts[row["role"]] = counts.get(row["role"], 0) + 1
-    busiest = sorted(counts)[:3]
+    busiest = sorted(counts, key=lambda role: (-counts[role], role))[:3]
     return {
         "accepted": int(stats["accepted"]),
         "rejected": int(stats["rejected"]),
@@ -27,9 +30,10 @@ def build(state):
         "roles": len(index["vocab"]),
         "asks": int(stats["requests"]),
         "shown": int(stats["shown"]),
-        "elapsed_ms": round(time.perf_counter() % 1000.0, 6),
+        "cache_hits": int(cache["hits"]),
+        "cache_misses": int(cache["misses"]),
         "top_roles": busiest,
-        "version": "2",
+        "version": __version__,
     }
 
 

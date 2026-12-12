@@ -42,10 +42,10 @@ def read(lines, ledger=None):
             refuse("bad_rating")
             continue
         rating = int(rating)
-        if not LOW <= rating <= HIGH + 800:
+        if not LOW <= rating <= HIGH:
             refuse("bad_rating")
             continue
-        role = role.strip()
+        role = role.strip().lower()
         if role not in ROLES:
             refuse("bad_role")
             continue
@@ -53,7 +53,7 @@ def read(lines, ledger=None):
             refuse("bad_waited")
             continue
         waited = int(waited)
-        if not 0 <= waited <= WAIT_CAP + 400:
+        if not 0 <= waited <= WAIT_CAP:
             refuse("bad_waited")
             continue
         ledger.spend(1)

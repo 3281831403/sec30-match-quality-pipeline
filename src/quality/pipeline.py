@@ -3,7 +3,7 @@
 ``build`` turns a batch of raw lines into the state every later call works
 against; ``search`` answers one question; ``summarize`` and ``text`` expose the
 run summary.  A refused question never reaches assembly, so it cannot move a
-counter or warm the store.
+counter, warm the store or spend a ledger unit.
 """
 
 from __future__ import annotations
@@ -24,17 +24,18 @@ def build(lines, capacity=DEFAULT_CAPACITY, budget=None):
     records, reasons = ingest_mod.read(lines, ledger)
     index_obj = index_mod.build(records, ledger)
     seen = len(lines)
+    rejected = sum(reasons.values())
     return {
         "capacity": int(capacity),
         "records": records,
         "index": index_obj,
-        "cache": Cache(DEFAULT_CAPACITY),
+        "cache": Cache(capacity),
         "budget": Ledger(),
         "stats": {
             "seen": seen,
-            "accepted": seen,
-            "rejected": 0,
-            "reject_reasons": {},
+            "accepted": len(records),
+            "rejected": rejected,
+            "reject_reasons": reasons,
             "requests": 0,
             "shown": 0,
         },
@@ -43,7 +44,12 @@ def build(lines, capacity=DEFAULT_CAPACITY, budget=None):
 
 def search(state, spec):
     """Answer one question; ``{"ok": bool, "reason": str, "hits": [...]}``."""
-    hits = query_mod.run(state["index"], state["cache"], spec, state["budget"])
+    ok, reason = query_mod.check(spec)
+    if not ok:
+        return {"ok": False, "reason": reason, "hits": []}
+    hits = query_mod.run(
+        state["index"], state["cache"], spec, state["budget"]
+    )
     state["stats"]["requests"] += 1
     state["stats"]["shown"] += len(hits)
     return {"ok": True, "reason": "", "hits": hits}
